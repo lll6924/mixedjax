@@ -1,0 +1,30 @@
+# experiments/lmm/loo_kinds.py, 4 chains x 1000 draws, seed 0. The first run stopped after one
+# gg05 refit (cause not identified; a rerun of the same code completed); the remaining gg05
+# refits and the mandarin/mandarin2/pupil rows come from reruns with the same settings.
+model      kind           elpd_loo     se   p_loo  k>0.7  k>0.5  max k  time s
+grouse     conditional     -1300.6   33.1    88.5     25     59   1.25     0.2
+grouse     marginal        -1302.5   33.4    90.4      0      0   0.46     0.8
+  grouse obs  230: exact   -24.242 | conditional   -23.728 (k 1.25, err +0.514) | marginal     -24.018 (k 0.46, err +0.224)
+  grouse obs   48: exact    -9.278 | conditional    -9.447 (k 0.99, err -0.168) | marginal      -9.290 (k 0.05, err -0.012)
+  grouse obs  349: exact    -3.626 | conditional    -3.742 (k 0.97, err -0.115) | marginal      -3.612 (k 0.01, err +0.014)
+  grouse obs  176: exact    -6.933 | conditional    -7.067 (k 0.92, err -0.134) | marginal      -6.980 (k 0.04, err -0.048)
+  grouse obs   43: exact   -10.582 | conditional   -10.239 (k 0.91, err +0.343) | marginal     -10.707 (k 0.19, err -0.125)
+dillonE1   conditional    -21097.7   49.5   100.1      0      0   0.30     1.4
+dillonE1   marginal       -21097.6   49.5   100.0      0      0   0.12     2.1
+dutch      conditional      -230.0   22.1    34.4      0      4   0.64     0.2
+dutch      marginal         -230.1   22.1    34.6      0      0   0.29     0.4
+english    conditional      -522.6   29.2    68.8      0      0   0.50     0.4
+english    marginal         -522.7   29.1    68.9      0      0   0.20     0.8
+gg05       conditional     -4267.0   45.1    75.8      2      7   0.84     0.3
+gg05       marginal        -4267.3   45.3    76.1      0      0   0.41     0.7
+  gg05 obs  520: exact   -22.881 | conditional   -22.970 (k 0.84, err -0.089) | marginal     -22.902 (k 0.25, err -0.021)
+  gg05 obs  215: exact   -30.277 | conditional   -29.921 (k 0.76, err +0.355) | marginal   -30.140 (k 0.41, err +0.137)
+  gg05 obs  471: exact   -18.549 | conditional   -18.603 (k 0.68, err -0.054) | marginal   -18.590 (k 0.20, err -0.041)
+  gg05 obs  465: exact   -10.119 | conditional   -10.105 (k 0.56, err +0.014) | marginal   -10.103 (k 0.00, err +0.016)
+  gg05 obs  569: exact   -11.723 | conditional   -11.715 (k 0.52, err +0.009) | marginal   -11.704 (k 0.07, err +0.019)
+mandarin   conditional     -3756.1   37.2    52.4      0      1   0.64     0.3
+mandarin   marginal        -3756.5   37.3    52.8      0      0   0.31     0.6
+mandarin2  conditional     -3951.2   51.5    66.4      2      7   1.29     0.3
+mandarin2  marginal        -3951.1   51.5    66.3      1      1   0.71     0.6
+pupil      conditional    -17051.9   78.7    42.3      0      0   0.43     1.1
+pupil      marginal       -17051.5   78.7    41.9      0      0   0.23     1.3

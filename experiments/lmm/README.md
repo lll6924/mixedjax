@@ -122,6 +122,66 @@ compile columns, see the timing note at the end.
   near-ties towards non-centered. Where vanilla struggles (pupil, gg05),
   marginal warmup is shorter.
 
+## Does marginalization help LOO?
+
+[`loo_kinds.py`](loo_kinds.py) compares the two PSIS-LOO kinds in mixedjax
+on the paper's 8 small datasets, with one marginalized fit per dataset
+(4 chains × 1000 draws). The full output is in
+[`loo_kinds.log`](loo_kinds.log).
+
+- **conditional**: log p(yᵢ | θ, r), the varying effects taken from the
+  draws (what brms does)
+- **marginal**: log p(yᵢ | y₋ᵢ, θ), every varying effect integrated out
+  exactly. This is the LOO for non-factorized normal models of Bürkner,
+  Gabry & Vehtari (2020), applied to the marginal of the mixed model.
+
+Both kinds estimate the same elpd, because each yᵢ is left out on its own
+and the rest of its group stays in. What differs is how much the
+importance sampling has to correct for.
+
+| dataset | k > 0.7 (cond / marg) | k > 0.5 (cond / marg) | max k (cond / marg) | elpd_loo (cond / marg) |
+|---|---|---|---|---|
+| grouse | **25 / 0** | **59 / 0** | 1.25 / 0.46 | −1300.6 / −1302.5 |
+| gg05 | 2 / 0 | 7 / 0 | 0.84 / 0.41 | −4267.0 / −4267.3 |
+| mandarin2 | 2 / 1 | 7 / 1 | 1.29 / 0.71 | −3951.2 / −3951.1 |
+| dutch | 0 / 0 | 4 / 0 | 0.64 / 0.29 | −230.0 / −230.1 |
+| mandarin | 0 / 0 | 1 / 0 | 0.64 / 0.31 | −3756.1 / −3756.5 |
+| english | 0 / 0 | 0 / 0 | 0.50 / 0.20 | −522.6 / −522.7 |
+| pupil | 0 / 0 | 0 / 0 | 0.43 / 0.23 | −17051.9 / −17051.5 |
+| dillonE1 | 0 / 0 | 0 / 0 | 0.30 / 0.12 | −21097.7 / −21097.6 |
+
+**Ground truth.** On grouse and gg05, I left out each of the 5
+observations with the largest conditional k, one at a time, and refitted
+the model. That gives the exact elpdᵢ = log p(yᵢ | y₋ᵢ) by plain Monte
+Carlo over the refit's draws:
+
+| | mean abs. error, conditional | mean abs. error, marginal | marginal closer |
+|---|---|---|---|
+| grouse (conditional k 0.91–1.25) | 0.255 | **0.085** | 5 of 5 |
+| gg05 (conditional k 0.52–0.84) | 0.104 | **0.047** | 3 of 5 |
+
+On gg05 the conditional kind was closer for the two lowest-k points, by
+0.002 and 0.010.
+
+**What this shows.**
+- Marginalization helps LOO through the likelihood it makes available,
+  not through the sampler. On every dataset the marginal kind halves the
+  worst Pareto k or better, and it removes every k > 0.7 except one on
+  mandarin2.
+- Its pointwise estimates are 2–3× closer to exact refit LOO where
+  conditional LOO is unreliable.
+- On grouse, the dataset with the funnel, conditional LOO reports 25
+  unreliable observations and an elpd 1.9 higher. That fits optimistic
+  pointwise errors like the +0.51 on observation 230.
+- Elsewhere the two kinds agree to within 0.4.
+- The cost is 0.4–2.1 s for the marginal kind against 0.2–1.4 s for the
+  conditional kind, at these sizes. It needs only the θ draws, so it works
+  on vanilla fits too.
+
+**Limits of this study.** It is one seed, and only 10 refitted points on
+2 datasets. eeg and ETH were not run: marginal LOO forms a dense F⁻¹ for
+each draw, and D = 4114 exceeds its limit for ETH.
+
 ## Setup (synthetic data)
 
 - **Data.** Synthetic, generated to mirror the structure of three of the

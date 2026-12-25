@@ -169,6 +169,12 @@ place of an N×N inverse:
 
 `mj.loo_compare(..., kind="marginal")` compares models on this kind.
 
+On the paper's datasets, the marginal kind removed every Pareto k > 0.7
+except one: grouse went from 25 to 0, gg05 from 2 to 0, and mandarin2
+from 2 to 1. Against exact refit LOO, its pointwise errors on the hardest
+observations were 2–3× smaller: 0.085 vs 0.255 on grouse, and 0.047 vs
+0.104 on gg05. See [experiments/lmm](experiments/lmm/README.md).
+
 Real dillonE1, 4 chains × 500 draws (about 20 s per fit; LOO takes 2.5 s
 for all three models):
 
