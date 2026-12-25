@@ -148,6 +148,27 @@ brms. With `marginalize=True` those effects are exact posterior draws,
 so both modes estimate the same quantity. `fit.log_lik()` gives the
 `(chains, draws, n)` matrix.
 
+`fit.loo(kind="marginal")` instead uses p(yᵢ | y₋ᵢ, θ), with every
+varying effect integrated out exactly. This is the LOO for
+non-factorized multivariate normal models of Bürkner, Gabry & Vehtari
+(2020, *Computational Statistics*; arXiv:1810.10559), applied to the
+marginal Σ = σ²I + BΣ_vBᵀ of the mixed model, with Woodbury and F⁻¹ in
+place of an N×N inverse:
+- **Same estimand.** Each yᵢ is left out on its own and the rest of its
+  group stays in, so the target p(yᵢ | y₋ᵢ) is the same as for the
+  conditional kind.
+- **Less to reweight.** PSIS only has to reweight θ, not θ and every
+  group effect, so Pareto k comes out much smaller.
+- **Works with either sampler.** It needs only the θ draws, so it works
+  for fits made with either value of `marginalize`.
+- **Size limit.** It forms a dense F⁻¹ for each draw, which caps D at
+  3000.
+- **Background.** On conditional vs marginal likelihoods for comparing
+  latent-variable models, see Merkle, Furr & Rabe-Hesketh (2019,
+  *Psychometrika*).
+
+`mj.loo_compare(..., kind="marginal")` compares models on this kind.
+
 Real dillonE1, 4 chains × 500 draws (about 20 s per fit; LOO takes 2.5 s
 for all three models):
 
@@ -181,7 +202,7 @@ for that once N reaches the thousands.
 
 ## Tests
 
-`tests/test_mixedjax.py` has 23 tests:
+`tests/test_mixedjax.py` has 25 tests:
 - formula parsing and design coding
 - the marginal model's log density against dense O(N³) Gaussian algebra,
   for each formula form, both solvers, subset marginalization, lognormal
@@ -195,6 +216,8 @@ for that once N reaches the thousands.
   `re_formula`, new levels (shared draws, population sd), unseen
   categories, lognormal `epred`, predictive variance, interval coverage
 - `log_lik` against scipy, LOO agreement between samplers, `loo_compare`
+- marginal-LOO log densities against dense Gaussian conditioning, and
+  agreement of marginal and conditional elpd with smaller Pareto k
 
 ```bash
 .venv/bin/python -m pytest tests/test_mixedjax.py -q
@@ -259,10 +282,8 @@ Apple M5 CPU):
   autocorrelation structures.
 - Fixed effects are always sampled. They could be marginalized too
   under Gaussian priors.
-- LOO uses the conditional likelihood only. Leave-one-group-out, or LOO
-  with the marginal likelihood p(y_i | θ) (which `marginalize=True` makes
-  natural), are not implemented. Moment matching or reloo for high-k
-  points is not implemented either.
+- Leave-one-group-out is not implemented. Neither is moment matching or
+  reloo for observations with high k.
 - Marginalization makes each gradient more expensive, because it
   factorizes F. When F's Cholesky factor fills in heavily it is slow.
   ETH (3 crossed classes, D=4114) has about 2.2M nonzeros in L and costs

@@ -76,6 +76,7 @@ class LOO:
     n_draws: int
     k_threshold: float
     name: str = ""
+    kind: str = "conditional"
 
     @property
     def looic(self):
@@ -91,7 +92,8 @@ class LOO:
 
     def __repr__(self):
         n = len(self.pointwise)
-        lines = [f"Computed from {self.n_draws} by {n} log-likelihood matrix (PSIS-LOO)",
+        lines = [f"Computed from {self.n_draws} by {n} log-likelihood matrix "
+                 f"(PSIS-LOO, {self.kind} likelihood)",
                  "",
                  f"         Estimate     SE",
                  f"elpd_loo {self.elpd_loo:9.1f} {self.se_elpd_loo:6.1f}",
@@ -141,11 +143,11 @@ def loo_from_loglik(loglik, r_eff=None, name=""):
                C * S, thr, name)
 
 
-def loo_compare(*loos, names=None):
+def loo_compare(*loos, names=None, kind="conditional"):
     """Models ranked by elpd_loo, with differences and their SE (paired,
     over observations), as loo::loo_compare. Accepts LOO objects or fits."""
     import pandas as pd
-    objs = [l if isinstance(l, LOO) else l.loo() for l in loos]
+    objs = [l if isinstance(l, LOO) else l.loo(kind) for l in loos]
     names = names or [o.name or f"model{i + 1}" for i, o in enumerate(objs)]
     n = {len(o.pointwise) for o in objs}
     if len(n) != 1:
@@ -159,3 +161,80 @@ def loo_compare(*loos, names=None):
                          elpd_loo=o.elpd_loo, se_elpd_loo=o.se_elpd_loo, p_loo=o.p_loo,
                          looic=o.looic))
     return pd.DataFrame(rows).set_index("model").sort_values("elpd_diff", ascending=False)
+
+
+# ---------------------------------------------------------------------------
+# Marginal pointwise log-likelihood (varying effects integrated out)
+# ---------------------------------------------------------------------------
+
+def marginal_loo_loglik(fit, batch_size=64, max_dense=3000):
+    """log p(y_i | y_{-i}, theta) with ALL varying effects integrated out
+    exactly, (chains, draws, n).
+
+    For y | theta ~ N(X b, Sigma), Sigma = sigma^2 I + B Sigma_v B^T, the
+    Gaussian leave-one-out identity gives
+
+        y_i | y_{-i}, theta ~ N(y_i - g_i / c_ii, 1 / c_ii),
+        C = Sigma^{-1},  g = C (y - X b),
+
+    and by Woodbury C = (I - B F^{-1} B^T / sigma^2) / sigma^2 with
+    F = Sigma_v^{-1} + B^T B / sigma^2. Only the entries of F^{-1} at pairs
+    of effects that share an observation are needed.
+
+    This is the LOO method for non-factorized multivariate normal models of
+    Bürkner, Gabry & Vehtari (2020, Computational Statistics 36:1243-1261,
+    arXiv:1810.10559; implemented in brms for e.g. SAR models), applied to
+    the marginal of a mixed model; Woodbury and F^{-1} replace the N x N
+    inverse. On marginal vs conditional likelihoods for latent-variable
+    model comparison, see Merkle, Furr & Rabe-Hesketh (2019, Psychometrika).
+
+    PSIS on these values reweights only theta, so the importance ratios
+    are far better behaved than with the conditional likelihood, while the
+    target p(y_i | y_{-i}) is the same (each y_i is left out on its own; the
+    rest of its group stays in). Works for fits made with either value of
+    `marginalize` (only the theta draws are used).
+    """
+    import jax
+    import jax.numpy as jnp
+    from .marginal import GaussianMarginal
+    from .predict import _cov_draws, _flat
+
+    m = fit.model
+    gm = GaussianMarginal(len(m.y), m.classes, solver="dense")
+    if gm.D > max_dense:
+        raise ValueError(f"marginal LOO forms a dense {gm.D}x{gm.D} inverse per draw; "
+                         f"D > max_dense={max_dense}. Use kind='conditional'.")
+    N = len(m.y)
+    # per observation: its K nonzeros in B (one per class and effect)
+    cols = np.asarray(gm.B_cols).reshape(-1, N).T                # (N, K)
+    vals = np.asarray(gm.B_vals).reshape(-1, N).T
+    C, S_ = fit.draws["sigma"].shape
+    idx = np.arange(C * S_)
+    b = np.stack([_flat(fit.draws[f"b_{n}"]) for n in m.xnames], 1)
+    sigma = _flat(fit.draws["sigma"])
+    Ls = [np.linalg.cholesky(_cov_draws(fit, c, idx) + 1e-12 * np.eye(c.d))
+          for c in m.classes]
+    y, X = jnp.asarray(m.y), jnp.asarray(m.X)
+    cols_j, vals_j = jnp.asarray(cols), jnp.asarray(vals)
+
+    def one(args):
+        b_s, sig, L_list = args
+        a, _ = gm._F_values(sig, list(L_list))
+        Lf = gm._factor(a)                                        # dense Cholesky of F
+        Finv = jax.scipy.linalg.cho_solve((Lf, True), jnp.eye(gm.D, dtype=a.dtype))
+        r = y - X @ b_s
+        x = gm.Bt(r) / sig**2
+        mean = Finv @ x
+        Bm = jnp.sum(vals_j * mean[cols_j], axis=1)
+        q = jnp.einsum("na,nb,nab->n", vals_j, vals_j, Finv[cols_j[:, :, None], cols_j[:, None, :]])
+        c = (1.0 - q / sig**2) / sig**2
+        g = (r - Bm) / sig**2
+        return -0.5 * jnp.log(2 * jnp.pi) + 0.5 * jnp.log(c) - 0.5 * g**2 / c
+
+    out = jax.lax.map(jax.jit(one), (jnp.asarray(b), jnp.asarray(sigma),
+                                     tuple(jnp.asarray(L) for L in Ls)),
+                      batch_size=batch_size)
+    ll = np.asarray(out).reshape(C, S_, N)
+    if m.family == "lognormal":
+        ll = ll - m.y
+    return ll

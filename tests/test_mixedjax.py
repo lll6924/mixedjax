@@ -341,3 +341,43 @@ def test_log_lik_and_loo(fits):
     cmp = mj.loo_compare(fits["marg"], fits["van"], names=["marginal", "vanilla"])
     assert set(cmp.index) == {"marginal", "vanilla"} and cmp["elpd_diff"].iloc[0] == 0
     assert "elpd_loo" in repr(lm)
+
+
+def test_marginal_loo_loglik_matches_dense_conditioning(fits):
+    """log p(y_i | y_{-i}, theta) against dense Gaussian conditioning, for
+    the first few posterior draws."""
+    from scipy.stats import norm
+    from mixedjax.loo import marginal_loo_loglik
+    from mixedjax.predict import _cov_draws, _flat
+    f = fits["marg"]
+    m = f.model
+    ll = marginal_loo_loglik(f).reshape(-1, len(m.y))
+    b = np.stack([_flat(f.draws[f"b_{n}"]) for n in m.xnames], 1)
+    sig = _flat(f.draws["sigma"])
+    for s in range(3):
+        cov = sig[s] ** 2 * np.eye(len(m.y))
+        for c in m.classes:
+            Sg = _cov_draws(f, c, np.array([s]))[0]
+            G = np.eye(c.k)[c.groups]
+            for i in range(c.d):
+                for j in range(c.d):
+                    cov += Sg[i, j] * (c.Z[:, [i]] * G) @ (c.Z[:, [j]] * G).T
+        r = m.y - m.X @ b[s]
+        for i in [0, 7, 50]:
+            o = np.delete(np.arange(len(m.y)), i)
+            w = np.linalg.solve(cov[np.ix_(o, o)], cov[o, i])
+            mu = w @ r[o]
+            var = cov[i, i] - cov[i, o] @ w
+            np.testing.assert_allclose(ll[s, i], norm.logpdf(r[i], mu, np.sqrt(var)), rtol=1e-8)
+
+
+def test_marginal_loo_agrees_with_conditional(fits):
+    for key in ("marg", "van", "logn"):
+        lc, li = fits[key].loo("conditional"), fits[key].loo("marginal")
+        assert li.kind == "marginal"
+        # same estimand: agree to well within Monte Carlo error (observed: <= 0.35)
+        assert abs(lc.elpd_loo - li.elpd_loo) < 1.0
+        # reweighting theta only: smaller worst-case Pareto k (observed 0.35 vs 0.65)
+        assert li.pointwise["pareto_k"].max() < lc.pointwise["pareto_k"].max()
+    cmp = mj.loo_compare(fits["marg"], fits["van"], kind="marginal")
+    assert abs(cmp["elpd_diff"].iloc[1]) < 1

@@ -162,9 +162,19 @@ class Fit:
                                                       ndraws, seed), probs)
 
     # -- model comparison ------------------------------------------------------
-    def log_lik(self):
-        """Pointwise log-likelihood log p(y_i | b, r, sigma), (chains, draws, n)."""
-        from .predict import posterior_linpred, _flat
+    def log_lik(self, kind="conditional"):
+        """Pointwise log-likelihood, (chains, draws, n).
+
+        kind="conditional": log p(y_i | b, r, sigma), given the varying effects
+        (what brms uses). kind="marginal": log p(y_i | y_{-i}, theta) with
+        every varying effect integrated out exactly (see
+        mixedjax.loo.marginal_loo_loglik); meant for loo, not WAIC-style sums."""
+        if kind == "marginal":
+            from .loo import marginal_loo_loglik
+            return marginal_loo_loglik(self)
+        if kind != "conditional":
+            raise ValueError(f"kind must be 'conditional' or 'marginal', not {kind!r}")
+        from .predict import posterior_linpred
         m = self.model
         C, S = self.draws["sigma"].shape
         eta = posterior_linpred(self).reshape(C, S, -1)
@@ -175,14 +185,35 @@ class Fit:
             ll = ll - m.y                                   # Jacobian: -log y_obs
         return ll
 
-    def loo(self, name=None):
-        """PSIS-LOO cross-validation (cached). See mixedjax.loo."""
-        if getattr(self, "_loo", None) is None:
+    def loo(self, kind="conditional", name=None):
+        """PSIS-LOO cross-validation (cached per kind). See mixedjax.loo.
+
+        Both kinds estimate the same elpd, sum_i log p(y_i | y_{-i}).
+        "marginal" importance-samples only theta, with the varying effects
+        integrated out exactly, which usually gives much smaller Pareto k."""
+        cache = self.__dict__.setdefault("_loo", {})
+        if kind not in cache:
             from .loo import loo_from_loglik
-            self._loo = loo_from_loglik(self.log_lik())
+            ll = self.log_lik(kind)
+            if kind == "marginal":
+                # p(theta | y_{-i}) / p(theta | y)  propto  1 / p(y_i | y_{-i}, theta)
+                res = loo_from_loglik(ll)
+                # p_loo needs lpd = log mean p(y_i | theta, r); take it from the
+                # conditional likelihood so p_loo keeps its usual meaning
+                lc = self.log_lik("conditional").reshape(-1, ll.shape[-1])
+                from scipy.special import logsumexp
+                lpd_i = logsumexp(lc, axis=0) - np.log(lc.shape[0])
+                p_i = lpd_i - res.pointwise["elpd_loo"].values
+                res.pointwise["p_loo"] = p_i
+                res.p_loo = float(p_i.sum())
+                res.se_p_loo = float(np.sqrt(len(p_i) * np.var(p_i)))
+            else:
+                res = loo_from_loglik(ll)
+            res.kind = kind
+            cache[kind] = res
         if name is not None:
-            self._loo.name = name
-        return self._loo
+            cache[kind].name = name
+        return cache[kind]
 
     # -- efficiency ----------------------------------------------------------
     def min_ess(self, include_ranef=False):
