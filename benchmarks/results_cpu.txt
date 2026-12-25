@@ -1,0 +1,41 @@
+backend: cpu
+
+== 2D grid 30x30: Symbolic(n=900, nnz(tril A)=2640, nnz(L)=20014, levels=91, supernodes=88, sn_levels=8)  symbolic 0.08s, padding overhead 2.11x
+  column      factor: compile   0.63s run     0.62ms | grad: compile   2.49s run     2.16ms
+  cholesky    factor: compile   0.19s run     0.49ms | grad: compile   0.97s run     1.45ms
+  fact-jvp    factor: compile   0.18s run     0.46ms | grad: compile   0.92s run     1.37ms
+  fact-vjp    factor: compile   0.15s run     0.47ms | grad: compile   0.75s run     1.20ms
+  dense       factor: compile   0.02s run     4.89ms | grad: compile   0.13s run    34.10ms
+
+== 2D grid 60x60: Symbolic(n=3600, nnz(tril A)=10680, nnz(L)=95041, levels=181, supernodes=349, sn_levels=9)  symbolic 0.35s, padding overhead 1.41x
+  column      factor: compile   1.29s run     3.92ms | grad: compile   5.74s run    14.80ms
+  cholesky    factor: compile   0.38s run     1.59ms | grad: compile   2.11s run     5.14ms
+  fact-jvp    factor: compile   0.32s run     1.59ms | grad: compile   2.09s run     4.94ms
+  fact-vjp    factor: compile   0.32s run     1.59ms | grad: compile   1.67s run     4.27ms
+  dense       factor: compile   0.31s run   285.18ms | grad: compile   2.69s run  2020.02ms
+
+== 2D grid 100x100: Symbolic(n=10000, nnz(tril A)=29800, nnz(L)=292911, levels=299, supernodes=805, sn_levels=11)  symbolic 1.07s, padding overhead 1.18x
+  column      factor: compile   2.36s run    11.92ms | grad: compile  10.37s run    49.02ms
+  cholesky    factor: compile   0.64s run     4.09ms | grad: compile   3.17s run    13.31ms
+  fact-jvp    factor: compile   0.56s run     4.05ms | grad: compile   3.00s run    12.79ms
+  fact-vjp    factor: compile   0.57s run     3.95ms | grad: compile   2.52s run    11.11ms
+
+== 3D grid 10^3: Symbolic(n=1000, nnz(tril A)=3700, nnz(L)=48998, levels=187, supernodes=97, sn_levels=8)  symbolic 0.17s, padding overhead 1.37x
+  column      factor: compile   1.41s run     3.21ms | grad: compile   5.76s run    12.73ms
+  cholesky    factor: compile   0.49s run     1.01ms | grad: compile   1.96s run     3.18ms
+  fact-jvp    factor: compile   0.28s run     0.92ms | grad: compile   2.04s run     3.17ms
+  fact-vjp    factor: compile   0.28s run     1.00ms | grad: compile   1.43s run     2.49ms
+  dense       factor: compile   0.02s run     6.62ms | grad: compile   0.13s run    46.52ms
+
+== 3D grid 15^3: Symbolic(n=3375, nnz(tril A)=12825, nnz(L)=243273, levels=421, supernodes=354, sn_levels=10)  symbolic 0.88s, padding overhead 1.15x
+  column      factor: compile   3.70s run    22.06ms | grad: compile  16.66s run    94.85ms
+  cholesky    factor: compile   1.05s run     4.47ms | grad: compile   5.75s run    16.32ms
+  fact-jvp    factor: compile   0.92s run     4.45ms | grad: compile   5.72s run    15.80ms
+  fact-vjp    factor: compile   0.93s run     4.41ms | grad: compile   3.99s run    13.37ms
+  dense       factor: compile   0.26s run   233.55ms | grad: compile   2.37s run  1740.41ms
+
+== k-NN mesh n=5000: Symbolic(n=5000, nnz(tril A)=22679, nnz(L)=167701, levels=266, supernodes=463, sn_levels=11)  symbolic 0.89s, padding overhead 1.58x
+  column      factor: compile   1.93s run     6.70ms | grad: compile  10.27s run    31.21ms
+  cholesky    factor: compile   0.87s run     3.35ms | grad: compile   4.88s run    12.32ms
+  fact-jvp    factor: compile   0.78s run     3.27ms | grad: compile   4.70s run    12.01ms
+  fact-vjp    factor: compile   0.78s run     3.13ms | grad: compile   3.94s run     9.74ms

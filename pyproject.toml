@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sparse-cholesky"
+version = "0.1.0"
+description = "Differentiable sparse Cholesky decomposition in JAX, and mixedjax: brms-style mixed models with optional exact marginalization of random effects"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["jax>=0.4.30", "numpy", "scipy"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+# mixedjax: brms-style mixed models (src/mixedjax)
+mixed = ["numpyro>=0.15", "pandas"]
+# reading the paper's .rda datasets in experiments/ and examples/
+data = ["pyreadr"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

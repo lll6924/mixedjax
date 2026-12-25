@@ -1,0 +1,17 @@
+model      marginalize      N     D warmup s sample s  steps   div  minESS maxRhat   ESS/s
+grouse     True           403   181      6.1      2.3   11.8     0     318   1.017   137.6
+grouse     False          403   181      3.2      1.8   89.2    34       8   1.112     4.7
+dillonE1   True          2855   176     17.6      6.2   10.0     0     306   1.005    49.8
+dillonE1   False         2855   176      6.5      2.5   30.9     0     109   1.007    43.1
+dutch      True           372    80      7.6      2.9    7.6     0     859   1.000   297.9
+dutch      False          372    80      2.5      1.2   15.0     0     278   1.011   231.2
+english    True           768   128     10.6      4.4    8.8     0     660   1.000   151.3
+english    False          768   128      2.8      1.5   22.8     0     240   1.010   159.6
+gg05       True           672   120     17.0      6.8   16.0    40     364   1.007    53.6
+gg05       False          672   120     15.4     21.2  958.1   107      49   1.047     2.3
+mandarin   True           547   104      7.3      3.8   10.2     0     780   1.000   207.6
+mandarin   False          547   104      3.3      1.4   15.7     0     232   1.008   164.9
+mandarin2  True           595   110      6.5      4.1   12.0     0     481   1.002   118.5
+mandarin2  False          595   110      2.3      1.6   29.4     0     279   1.025   179.3
+pupil      True          2228    40      4.9      1.6    7.3     0     286   1.002   173.9
+pupil      False         2228    40      8.9      6.4  296.0     0     138   1.013    21.7
